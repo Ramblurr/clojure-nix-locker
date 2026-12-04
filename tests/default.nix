@@ -54,6 +54,28 @@ let
     };
     maven = exampleMaven;
   };
+  # A git dep pinned by tag and short sha, like `:git/tag "v1" :git/sha "5bd074a"`.
+  # tools.deps asks the bare repo in ~/.gitlibs/_repos for its tags and resolves both revs.
+  tagFixtureRev = "5bd074aa4fb11ed72335e7308f9acea177231608";
+  tagHome = homeWith (pkgs // {
+    fetchgit = { rev, ... }: assert rev == tagFixtureRev; ./tag-fixture;
+  }) {
+    git."test/tagged/${tagFixtureRev}" = {
+      url = "https://example.invalid/tagged.git";
+      rev = tagFixtureRev;
+      sha256 = pkgs.lib.fakeSha256;
+      common_dir = "https/example.invalid/tagged";
+      commit = ''
+        tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904
+        author Fixture <fixture@example.invalid> 0 +0000
+        committer Fixture <fixture@example.invalid> 0 +0000
+
+        Tagged fixture
+      '';
+      tags = [ "v1" ];
+    };
+    maven = exampleMaven;
+  };
   newerClojure = pkgs.clojure.overrideAttrs (finalAttrs: _: {
     version = "1.12.6.1673";
     src = pkgs.fetchurl {
@@ -86,6 +108,14 @@ in {
   prep = pkgs.runCommand "locker-prep-tests" {} ''
     output=$(${pkgs.jdk}/bin/java -cp ${prepHome}/.gitlibs/libs/test/prep-fixture/${prepFixtureRev}/target/classes Fixture)
     test "$output" = prepped
+    touch $out
+  '';
+  tags = pkgs.runCommand "locker-tags-tests" {
+    nativeBuildInputs = [ (utils.wrapClojure tagHome pkgs.clojure) pkgs.git ];
+  } ''
+    coord='{:git/url "https://example.invalid/tagged.git" :git/tag "v1" :git/sha "5bd074a"}'
+    output=$(clojure -Srepro -Sdeps "{:deps {org.clojure/clojure {:mvn/version \"1.12.0\"} test/tagged $coord}}" -M -e "(require 'tagged) (print tagged/answer)")
+    test "$output" = :tagged
     touch $out
   '';
   resolver = resolverCheck pkgs.clojure "success";
