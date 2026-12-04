@@ -85,10 +85,9 @@ if gitlibsDir.exists():
                 }
                 if preps := prep.stdout:
                     result['git'][path]['prep'] = json.loads(preps)
-                # createHome.nix rebuilds the bare repo that :git/tag coords resolve against from these.
                 if tags := repo.git.tag("--points-at", rev, "--sort=refname").split():
-                    commit = subprocess.run(["git", "-C", rev_path, "cat-file", "commit", rev], stdout=subprocess.PIPE, check=True)
-                    result['git'][path]['commit'] = commit.stdout.decode('utf-8')
+                    commit_object = subprocess.run(["git", "-C", rev_path, "cat-file", "commit", rev], stdout=subprocess.PIPE, check=True)
+                    result['git'][path]['commit_object'] = commit_object.stdout.decode('utf-8')
                     result['git'][path]['tags'] = tags
 
 print(json.dumps(result, indent=2, sort_keys=True))

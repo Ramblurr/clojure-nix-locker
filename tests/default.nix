@@ -54,8 +54,6 @@ let
     };
     maven = exampleMaven;
   };
-  # A git dep pinned by tag and short sha, like `:git/tag "v1" :git/sha "5bd074a"`.
-  # tools.deps asks the bare repo in ~/.gitlibs/_repos for its tags and resolves both revs.
   tagFixtureRev = "5bd074aa4fb11ed72335e7308f9acea177231608";
   tagHome = homeWith (pkgs // {
     fetchgit = { rev, ... }: assert rev == tagFixtureRev; ./tag-fixture;
@@ -65,7 +63,7 @@ let
       rev = tagFixtureRev;
       sha256 = pkgs.lib.fakeSha256;
       common_dir = "https/example.invalid/tagged";
-      commit = ''
+      commit_object = ''
         tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904
         author Fixture <fixture@example.invalid> 0 +0000
         committer Fixture <fixture@example.invalid> 0 +0000

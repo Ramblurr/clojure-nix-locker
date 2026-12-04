@@ -70,17 +70,17 @@ let
   # This corresponds to the ~/.gitlibs/_repos directory, containing git directories for the above worktrees
   gitFakeRepoCache = pkgs.runCommand "git-fake-repo-cache" { nativeBuildInputs = [ pkgs.git ]; }
     # clojure needs a `config` file in each of these directories. A :git/tag coord also makes
-    # it list the tags and resolve the tag and sha, so a repo holds the locked commit and its tags.
+    # it list the tags and rev-parse the tag and sha.
     # update-ref fails unless the stored commit hashes to rev.
 
     # Note that we aren't using `linkFarm` for this because that would
     # give collisions for multiple entries at the same path
-    ((lib.concatMapStringsSep "\n" ({ common_dir, rev, commit ? null, tags ? [], ... }:
+    ((lib.concatMapStringsSep "\n" ({ common_dir, rev, commit_object ? null, tags ? [], ... }:
       let gitDir = ''"$out"/${lib.escapeShellArg common_dir}'';
       in ''
         git init --quiet --bare ${gitDir}
       '' + lib.optionalString (tags != []) ''
-        printf %s ${lib.escapeShellArg commit} | git --git-dir=${gitDir} hash-object -w -t commit --stdin
+        printf %s ${lib.escapeShellArg commit_object} | git --git-dir=${gitDir} hash-object -w -t commit --stdin
         ${lib.concatMapStrings (tag: ''
           git --git-dir=${gitDir} update-ref refs/tags/${lib.escapeShellArg tag} ${rev}
         '') tags}
