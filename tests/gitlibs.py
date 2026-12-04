@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 from pathlib import Path
@@ -31,6 +32,10 @@ class GitlibsTest(unittest.TestCase):
                 git('--git-dir', repo, 'tag', tag, rev)
             git('--git-dir', repo, 'worktree', 'add', '--quiet', '--detach', Path(home, '.gitlibs/libs/test/lib', rev), rev)
             return raw, json.loads(subprocess.check_output([LOCKER, home]))['git'][f'test/lib/{rev}']
+
+    def test_commit_object_keeps_non_utf8_bytes(self):
+        raw, entry = self.lock(COMMIT.replace(b'\n\nfixture', b'\nencoding ISO-8859-1\n\ncaf\xe9'), ['v1'])
+        self.assertEqual(raw, base64.b64decode(entry['commit_object']))
 
     def test_tag_names_keep_non_breaking_spaces(self):
         _, entry = self.lock(COMMIT, ['v1\u00a0beta', 'v2'])
