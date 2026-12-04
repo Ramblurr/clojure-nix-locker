@@ -96,6 +96,18 @@ in {
     python ${./metadata.py} ${locker}/bin/standalone-clojure-nix-locker
     touch $out
   '';
+  # nix-prefetch-git adds the worktree to the Nix store, which the sandbox has no access to.
+  gitlibs = pkgs.runCommand "locker-gitlibs-tests" {
+    nativeBuildInputs = [
+      pkgs.python3
+      pkgs.git
+      pkgs.babashka
+      (pkgs.writeShellScriptBin "nix-prefetch-git" ''echo '{"sha256": "unused"}' '')
+    ];
+  } ''
+    python ${./gitlibs.py} ${locker}/bin/standalone-clojure-nix-locker
+    touch $out
+  '';
   environment = pkgs.runCommand "locker-environment-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     python ${./environment.py} \
       ${(utils.wrapPrograms fixtureHome "locked-bash" [ "${pkgs.bash}/bin/bash" ])}/bin/bash \
