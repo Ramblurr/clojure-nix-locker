@@ -136,6 +136,14 @@ in {
     test "$(git --git-dir="$repo" rev-parse 'v1^{commit}')" = ${badTimezoneEntry.rev}
     touch $out
   '';
+  # The first entry writes the commit that rev names, so only a check of each entry catches the second.
+  tampered-commit = pkgs.testers.testBuildFailure' {
+    drv = repoCache {
+      "test/tagged/${tagFixtureRev}" = tagEntry;
+      "test/tampered/${tagFixtureRev}" = tagEntry // { inherit (badTimezoneEntry) commit_object; };
+    };
+    expectedBuilderLogEntries = [ "test/tampered/${tagFixtureRev}" ];
+  };
   resolver = resolverCheck pkgs.clojure "success";
   resolver-new = resolverCheck newerClojure "failure";
 }
