@@ -1,4 +1,5 @@
 from pathlib import Path
+import base64
 import json
 from hashlib import sha256
 from git import Repo
@@ -87,7 +88,7 @@ if gitlibsDir.exists():
                     result['git'][path]['prep'] = json.loads(preps)
                 if tags := [tag for tag in repo.git.tag("--points-at", rev, "--sort=refname").split("\n") if tag]:
                     commit_object = subprocess.run(["git", "-C", rev_path, "cat-file", "commit", rev], stdout=subprocess.PIPE, check=True)
-                    result['git'][path]['commit_object'] = commit_object.stdout.decode('utf-8')
+                    result['git'][path]['commit_object'] = base64.b64encode(commit_object.stdout).decode('ascii')
                     result['git'][path]['tags'] = tags
 
 print(json.dumps(result, indent=2, sort_keys=True))

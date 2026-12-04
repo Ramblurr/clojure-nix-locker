@@ -80,7 +80,7 @@ let
       in ''
         git init --quiet --bare ${gitDir}
       '' + lib.optionalString (tags != []) ''
-        printf %s ${lib.escapeShellArg commit_object} | git --git-dir=${gitDir} hash-object -w -t commit --stdin
+        printf %s ${lib.escapeShellArg commit_object} | base64 -d | git --git-dir=${gitDir} hash-object -w -t commit --stdin
         ${lib.concatMapStrings (tag: ''
           git --git-dir=${gitDir} update-ref refs/tags/${lib.escapeShellArg tag} ${rev}
         '') tags}

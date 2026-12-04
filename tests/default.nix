@@ -63,13 +63,8 @@ let
       rev = tagFixtureRev;
       sha256 = pkgs.lib.fakeSha256;
       common_dir = "https/example.invalid/tagged";
-      commit_object = ''
-        tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904
-        author Fixture <fixture@example.invalid> 0 +0000
-        committer Fixture <fixture@example.invalid> 0 +0000
-
-        Tagged fixture
-      '';
+      # The empty tree, authored and committed by Fixture at epoch 0, with the message "Tagged fixture".
+      commit_object = "dHJlZSA0YjgyNWRjNjQyY2I2ZWI5YTA2MGU1NGJmOGQ2OTI4OGZiZWU0OTA0CmF1dGhvciBGaXh0dXJlIDxmaXh0dXJlQGV4YW1wbGUuaW52YWxpZD4gMCArMDAwMApjb21taXR0ZXIgRml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLmludmFsaWQ+IDAgKzAwMDAKClRhZ2dlZCBmaXh0dXJlCg==";
       tags = [ "v1" ];
     };
     maven = exampleMaven;
