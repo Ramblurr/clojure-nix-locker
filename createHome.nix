@@ -68,16 +68,23 @@ let
   gitWorktreeCache = gitWorkTrees: pkgs.linkFarm "git-worktree-cache" gitWorkTrees;
 
   # This corresponds to the ~/.gitlibs/_repos directory, containing git directories for the above worktrees
-  gitFakeRepoCache = pkgs.runCommand "git-fake-repo-cache" {}
-    # We don't actually need these, however clojure has a check for the existence of a
-    # `config` file in these directories, so let's create empty ones
+  gitFakeRepoCache = pkgs.runCommand "git-fake-repo-cache" { nativeBuildInputs = [ pkgs.git ]; }
+    # clojure needs a `config` file in each of these directories. A :git/tag coord also makes
+    # it list the tags and resolve the tag and sha, so a repo holds the locked commit and its tags.
+    # update-ref fails unless the stored commit hashes to rev.
 
     # Note that we aren't using `linkFarm` for this because that would
     # give collisions for multiple entries at the same path
-    ((lib.concatMapStringsSep "\n" (item: ''
-      mkdir -p "$out"/${lib.escapeShellArg item.common_dir}
-      touch "$out"/${lib.escapeShellArg item.common_dir}/config
-    '') (lib.attrValues contents.git)) +
+    ((lib.concatMapStringsSep "\n" ({ common_dir, rev, commit ? null, tags ? [], ... }:
+      let gitDir = ''"$out"/${lib.escapeShellArg common_dir}'';
+      in ''
+        git init --quiet --bare ${gitDir}
+      '' + lib.optionalString (tags != []) ''
+        printf %s ${lib.escapeShellArg commit} | git --git-dir=${gitDir} hash-object -w -t commit --stdin
+        ${lib.concatMapStrings (tag: ''
+          git --git-dir=${gitDir} update-ref refs/tags/${lib.escapeShellArg tag} ${rev}
+        '') tags}
+      '') (lib.attrValues contents.git)) +
     # just so we don't fail in the 0-gitlibs case
     "mkdir -p $out");
 

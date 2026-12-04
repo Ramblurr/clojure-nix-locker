@@ -72,6 +72,7 @@ if gitlibsDir.exists():
             for rev_path in name_path.iterdir():
                 path = rev_path.relative_to(gitlibsDir.joinpath("libs")).as_posix()
                 repo = Repo(rev_path)
+                rev = repo.head.commit.hexsha
                 prefetch = subprocess.run(["nix-prefetch-git", rev_path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
                 with open(rev_path / "deps.edn") as deps_edn:
                     prep = subprocess.run(["bb", "-I", "--stream", extractPrepLibInfo], stdin=deps_edn, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
@@ -79,10 +80,15 @@ if gitlibsDir.exists():
                     # This is the path to the corresponding bare repository in ~/.gitlibs/_repos
                     "common_dir": Path(repo.common_dir).resolve().relative_to(gitlibsDir.joinpath("_repos")).as_posix(),
                     "url": repo.remotes.origin.url,
-                    "rev": repo.head.commit.hexsha,
+                    "rev": rev,
                     "sha256": json.loads(prefetch.stdout)['sha256'],
                 }
                 if preps := prep.stdout:
                     result['git'][path]['prep'] = json.loads(preps)
+                # createHome.nix rebuilds the bare repo that :git/tag coords resolve against from these.
+                if tags := repo.git.tag("--points-at", rev, "--sort=refname").split():
+                    commit = subprocess.run(["git", "-C", rev_path, "cat-file", "commit", rev], stdout=subprocess.PIPE, check=True)
+                    result['git'][path]['commit'] = commit.stdout.decode('utf-8')
+                    result['git'][path]['tags'] = tags
 
 print(json.dumps(result, indent=2, sort_keys=True))
