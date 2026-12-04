@@ -85,7 +85,7 @@ if gitlibsDir.exists():
                 }
                 if preps := prep.stdout:
                     result['git'][path]['prep'] = json.loads(preps)
-                if tags := repo.git.tag("--points-at", rev, "--sort=refname").split():
+                if tags := [tag for tag in repo.git.tag("--points-at", rev, "--sort=refname").split("\n") if tag]:
                     commit_object = subprocess.run(["git", "-C", rev_path, "cat-file", "commit", rev], stdout=subprocess.PIPE, check=True)
                     result['git'][path]['commit_object'] = commit_object.stdout.decode('utf-8')
                     result['git'][path]['tags'] = tags
