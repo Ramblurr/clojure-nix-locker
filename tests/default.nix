@@ -55,20 +55,28 @@ let
     maven = exampleMaven;
   };
   tagFixtureRev = "5bd074aa4fb11ed72335e7308f9acea177231608";
+  tagEntry = {
+    url = "https://example.invalid/tagged.git";
+    rev = tagFixtureRev;
+    sha256 = pkgs.lib.fakeSha256;
+    common_dir = "https/example.invalid/tagged";
+    # The empty tree, authored and committed by Fixture at epoch 0, with the message "Tagged fixture".
+    commit_object = "dHJlZSA0YjgyNWRjNjQyY2I2ZWI5YTA2MGU1NGJmOGQ2OTI4OGZiZWU0OTA0CmF1dGhvciBGaXh0dXJlIDxmaXh0dXJlQGV4YW1wbGUuaW52YWxpZD4gMCArMDAwMApjb21taXR0ZXIgRml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLmludmFsaWQ+IDAgKzAwMDAKClRhZ2dlZCBmaXh0dXJlCg==";
+    tags = [ "v1" ];
+  };
   tagHome = homeWith (pkgs // {
     fetchgit = { rev, ... }: assert rev == tagFixtureRev; ./tag-fixture;
   }) {
-    git."test/tagged/${tagFixtureRev}" = {
-      url = "https://example.invalid/tagged.git";
-      rev = tagFixtureRev;
-      sha256 = pkgs.lib.fakeSha256;
-      common_dir = "https/example.invalid/tagged";
-      # The empty tree, authored and committed by Fixture at epoch 0, with the message "Tagged fixture".
-      commit_object = "dHJlZSA0YjgyNWRjNjQyY2I2ZWI5YTA2MGU1NGJmOGQ2OTI4OGZiZWU0OTA0CmF1dGhvciBGaXh0dXJlIDxmaXh0dXJlQGV4YW1wbGUuaW52YWxpZD4gMCArMDAwMApjb21taXR0ZXIgRml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLmludmFsaWQ+IDAgKzAwMDAKClRhZ2dlZCBmaXh0dXJlCg==";
-      tags = [ "v1" ];
-    };
+    git."test/tagged/${tagFixtureRev}" = tagEntry;
     maven = exampleMaven;
   };
+  # As tagEntry, but with the time zone +05, which git fsck rejects and old imported histories hold.
+  badTimezoneEntry = tagEntry // {
+    rev = "06645f1a31f4f76dbb47c6746faf1e2050a5ecc8";
+    commit_object = "dHJlZSA0YjgyNWRjNjQyY2I2ZWI5YTA2MGU1NGJmOGQ2OTI4OGZiZWU0OTA0CmF1dGhvciBGaXh0dXJlIDxmaXh0dXJlQGV4YW1wbGUuaW52YWxpZD4gMCArMDUKY29tbWl0dGVyIEZpeHR1cmUgPGZpeHR1cmVAZXhhbXBsZS5pbnZhbGlkPiAwICswNQoKSW1wb3J0ZWQgZml4dHVyZQo=";
+  };
+  # The home's ~/.gitlibs/_repos
+  repoCache = git: (home { inherit git; maven = {}; }).entries.".gitlibs/_repos";
   newerClojure = pkgs.clojure.overrideAttrs (finalAttrs: _: {
     version = "1.12.6.1673";
     src = pkgs.fetchurl {
@@ -121,6 +129,11 @@ in {
     coord='{:git/url "https://example.invalid/tagged.git" :git/tag "v1" :git/sha "5bd074a"}'
     output=$(clojure -Srepro -Sdeps "{:deps {org.clojure/clojure {:mvn/version \"1.12.0\"} test/tagged $coord}}" -M -e "(require 'tagged) (print tagged/answer)")
     test "$output" = :tagged
+    touch $out
+  '';
+  fsck-rejected-commit = pkgs.runCommand "locker-fsck-rejected-commit-tests" { nativeBuildInputs = [ pkgs.git ]; } ''
+    repo=${repoCache { "test/tagged/${badTimezoneEntry.rev}" = badTimezoneEntry; }}/${badTimezoneEntry.common_dir}
+    test "$(git --git-dir="$repo" rev-parse 'v1^{commit}')" = ${badTimezoneEntry.rev}
     touch $out
   '';
   resolver = resolverCheck pkgs.clojure "success";
