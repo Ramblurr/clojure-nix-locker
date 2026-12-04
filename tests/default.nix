@@ -75,7 +75,6 @@ let
     rev = "06645f1a31f4f76dbb47c6746faf1e2050a5ecc8";
     commit_object = "dHJlZSA0YjgyNWRjNjQyY2I2ZWI5YTA2MGU1NGJmOGQ2OTI4OGZiZWU0OTA0CmF1dGhvciBGaXh0dXJlIDxmaXh0dXJlQGV4YW1wbGUuaW52YWxpZD4gMCArMDUKY29tbWl0dGVyIEZpeHR1cmUgPGZpeHR1cmVAZXhhbXBsZS5pbnZhbGlkPiAwICswNQoKSW1wb3J0ZWQgZml4dHVyZQo=";
   };
-  # The home's ~/.gitlibs/_repos
   repoCache = git: (home { inherit git; maven = {}; }).entries.".gitlibs/_repos";
   newerClojure = pkgs.clojure.overrideAttrs (finalAttrs: _: {
     version = "1.12.6.1673";
